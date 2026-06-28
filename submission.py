@@ -2,6 +2,7 @@ import httpx
 import logging
 import asyncio
 from tenacity import retry, wait_exponential, stop_after_attempt, retry_if_exception_type
+from audit import log_audit_action
 
 logger = logging.getLogger(__name__)
 
@@ -48,9 +49,11 @@ async def process_and_dispatch(invoice_id: str, xml_payload: bytes, webhook_url:
         final_status = authority_response.get("status", "Unknown")
         details = authority_response.get("details", "")
         logger.info(f"Authority submission completed. Status: {final_status}")
+        log_audit_action(invoice_id, "SUBMITTED", final_status, details)
     except Exception as e:
         logger.error(f"Authority submission totally failed after retries: {e}")
         details = "Exhausted retries or encountered critical error"
+        log_audit_action(invoice_id, "SUBMITTED", "Failed", details)
 
     if webhook_url:
         await dispatch_webhook(webhook_url, invoice_id, final_status, details)
@@ -68,5 +71,7 @@ async def dispatch_webhook(url: str, invoice_id: str, status: str, details: str)
             }
             await client.post(url, json=payload, timeout=5.0)
             logger.info("Webhook dispatched successfully.")
+            log_audit_action(invoice_id, "WEBHOOK", "Success", f"Dispatched to {url}")
         except Exception as e:
             logger.error(f"Failed to dispatch webhook: {e}")
+            log_audit_action(invoice_id, "WEBHOOK", "Failed", str(e))

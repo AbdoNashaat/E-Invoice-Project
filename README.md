@@ -22,6 +22,15 @@ This middleware acts as a bridge, transforming standard JSON invoices generated 
    - **Multi-Tenant Database**: PostgreSQL with row-level security ensuring strict data isolation.
    - **Audit Logs & Archiving**: Immutable audit trails recording every API request and transformation step.
 
+## Security & Auditing
+
+1. **API Authentication**:
+   - All ERP ingestion endpoints are secured via an `X-API-Key` header.
+   - For demo purposes, use: `X-API-Key: demo-secret-api-key-123`
+
+2. **Immutable Audit Trail**:
+   - The middleware utilizes an SQLite database (`fawtara_audit.db`) using SQLAlchemy to maintain an immutable log of every major action: `INGESTED`, `TRANSFORMED`, `SUBMITTED`, and `WEBHOOK`. This ensures full traceability for ISO 27001 and tax authority compliance.
+
 ## Setup and Installation
 
 1. Create a virtual environment:
@@ -40,7 +49,16 @@ This middleware acts as a bridge, transforming standard JSON invoices generated 
    uvicorn main:app --reload
    ```
 
-## API Documentation
+## Usage & API Documentation
 
-Once the server is running, you can access the OpenAPI (Swagger) documentation at:
+Once the server is running, access the interactive OpenAPI (Swagger) documentation at:
 - `http://localhost:8000/docs`
+
+### 1. Submit an Invoice
+Send a POST request to `/api/v1/invoices` with the `X-API-Key` header. The payload must include the invoice details and an optional `webhook_url`.
+
+### 2. Mock Authority
+The background system will automatically attempt to submit the generated XML to the mock tax authority at `/mock/authority/submit`. It features automatic retries for simulated 500 errors.
+
+### 3. Webhooks
+After the authority clears or rejects the invoice, the system will POST a JSON status payload back to the provided `webhook_url`.
