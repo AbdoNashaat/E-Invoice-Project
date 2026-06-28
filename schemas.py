@@ -18,6 +18,7 @@ class InvoicePayload(BaseModel):
     total_amount_excluding_tax: float = Field(..., description="Total amount before taxes")
     total_tax_amount: float = Field(..., description="Total tax amount")
     total_amount_including_tax: float = Field(..., description="Total amount including taxes")
+    webhook_url: Optional[str] = Field(None, description="URL to receive async status updates")
 
 class InvoiceResponse(BaseModel):
     status: str
